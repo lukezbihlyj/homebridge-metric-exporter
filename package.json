@@ -39,7 +39,7 @@
     "homekit"
   ],
   "dependencies": {
-    "@homebridge/hap-client": "^5.0.0",
+    "@homebridge/hap-client": "^5.6.0",
     "pg": "^8.13.0"
   },
   "devDependencies": {

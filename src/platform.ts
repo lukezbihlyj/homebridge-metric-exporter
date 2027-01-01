@@ -277,7 +277,7 @@ export class MetricExporterPlatform implements DynamicPlatformPlugin {
         continue;
       }
 
-      const fields = this.extractFields(entry.services);
+      const fields = await this.extractFields(entry.services);
 
       if (Object.keys(fields).length === 0) {
         this.log.debug(`No exportable characteristics found for "${name}"`);
@@ -313,7 +313,7 @@ export class MetricExporterPlatform implements DynamicPlatformPlugin {
     }
   }
 
-  private extractFields(services: ServiceType[]): Record<string, number> {
+  private async extractFields(services: ServiceType[]): Promise<Record<string, number>> {
     const fields: Record<string, number> = {};
 
     for (const service of services) {
@@ -329,7 +329,23 @@ export class MetricExporterPlatform implements DynamicPlatformPlugin {
           continue;
         }
 
-        const value = characteristic.value;
+        let value = characteristic.value;
+        if (fieldName === 'temperature' || fieldName === 'humidity') {
+          // /accessories can supply a default when a getter fails.
+          try {
+            const reading = await characteristic.getValue?.();
+            if (typeof reading?.value !== 'number' || !Number.isFinite(reading.value)) {
+              continue;
+            }
+            value = reading.value;
+          } catch (error) {
+            if (this.debug) {
+              this.log.debug(`Skipping ${fieldName} for "${service.serviceName || 'Unknown'}": ${error}`);
+            }
+            continue;
+          }
+        }
+
         if (value !== undefined && value !== null && typeof value === 'number') {
           fields[fieldName] = value;
         } else if (value !== undefined && value !== null && typeof value === 'boolean') {
